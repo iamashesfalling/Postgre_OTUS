@@ -112,6 +112,7 @@ LINE 1: create table testnm.t2(c1 int);<br>
 <strong>testdb=&gt; insert into testnm.t1 values (2);</strong><br>
 ERROR:  permission denied for table t1<br>
 testdb=&gt;</p>
+<p>То есть, запрет на create/insert достигается не за счёт запрещающих команд, а за счёт того, что права не выдавала вообще)</p>
 <p>DONE!</p>
 </div>
 </body>
