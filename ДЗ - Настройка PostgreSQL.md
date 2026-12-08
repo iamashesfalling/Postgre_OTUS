@@ -58,10 +58,56 @@ creating primary keys…<br>
 done in 4.38 s (drop tables 0.00 s, create tables 0.02 s, client-side generate 2.85 s, vacuum 0.41 s, primary keys 1.10 s).</p>
 <ol start="4">
 <li><strong>Снимаю слепок параметров “ДО”</strong> того, как потом начну их подкручивать:<br>
-(логируюсь по командам в БД в файлик для апрувов <strong>parameters_of_Data_Base_BEFORE.txt</strong>)<br>
-<a href="https://disk.yandex.ru/i/9aM8mYKntSXbkw">https://disk.yandex.ru/i/9aM8mYKntSXbkw</a></li>
+(логируюсь по командам в БД в файлик для апрувов <strong>parameters_of_Data_Base_BEFORE.txt</strong>)</li>
 </ol>
+<p>pgbench=# \o /tmp/<strong>parameters_of_Data_Base_BEFORE.txt</strong><br>
+pgbench=# select * from pg_settings;<br>
+pgbench=# <strong>select name, setting, unit, source, context from pg_settings where name in (‘shared_buffers’,‘effective_cache_size’,‘work_mem’,‘maintenance_work_mem’,‘max_wal_size’,‘checkpoint_timeout’, ‘checkpoint_completion_target’,‘synchronous_commit’, ‘wal_compression’, ‘random_page_cost’);</strong><br>
+<a href="https://disk.yandex.ru/i/9aM8mYKntSXbkw">https://disk.yandex.ru/i/9aM8mYKntSXbkw</a><br>
+name             | setting | unit |       source       |  context<br>
+------------------------------±--------±-----±-------------------±-----------<br>
+checkpoint_completion_target | 0.9     |      | default            | sighup<br>
+checkpoint_timeout           | 300     | s    | default            | sighup<br>
+effective_cache_size         | 524288  | 8kB  | default            | user<br>
+maintenance_work_mem         | 65536   | kB   | default            | user<br>
+max_wal_size                 | 1024    | MB   | configuration file | sighup<br>
+random_page_cost             | 4       |      | default            | user<br>
+shared_buffers               | 16384   | 8kB  | configuration file | postmaster<br>
+synchronous_commit           | on      |      | default            | user<br>
+wal_compression              | off     |      | default            | superuser<br>
+work_mem                     | 4096    | kB   | default            | user<br>
+(10 rows)<br>
+root@pg-vm:/tmp# <strong>tail -100 parameters_of_Data_Base_BEFORE.txt</strong><br>
+(командой выше вынесла настройки ДО изменений из файлика логирования, + вынесла для наглядности на картинку по ссылке выше)</p>
 <h2 id="выполните-baseline-прогон-pgbench-с-фиксированными-настройками-например-60-секунд-10-клиентов-4-потока">Выполните baseline-прогон pgbench с фиксированными настройками (например, 60 секунд, 10 клиентов, 4 потока);</h2>
+<p>Начинаю прогон:<br>
+pgbench=# \q<br>
+could not save history to file “/var/lib/postgresql/.psql_history”: No such file or directory<br>
+root@pg-vm:/home/di# <strong>sudo -u postgres pgbench -c 10 -j 4 -T 60 -P 10 pgbench</strong><br>
+pgbench (18.6 (Ubuntu 18.6-0ubuntu0.26.04.1))<br>
+starting vacuum…end.<br>
+progress: 10.0 s, 373.6 tps, lat 26.568 ms stddev 15.475, 0 failed<br>
+progress: 20.0 s, 400.1 tps, lat 24.960 ms stddev 14.579, 0 failed<br>
+progress: 30.0 s, 397.7 tps, lat 25.131 ms stddev 14.827, 0 failed<br>
+progress: 40.0 s, 437.7 tps, lat 22.835 ms stddev 13.999, 0 failed<br>
+progress: 50.0 s, 390.9 tps, lat 25.543 ms stddev 15.745, 0 failed<br>
+progress: 60.0 s, 391.3 tps, lat 25.552 ms stddev 14.812, 0 failed<br>
+transaction type: &lt;builtin: TPC-B (sort of)&gt;<br>
+<strong>scaling factor: 10</strong><br>
+query mode: simple<br>
+number of <strong>clients: 10</strong><br>
+number of <strong>threads: 4</strong><br>
+maximum number of tries: 1<br>
+duration: 60 s<br>
+number of <em>transactions actually processed: 23923</em><br>
+number of <strong>failed</strong> transactions: <strong>0</strong> (0.000%)<br>
+<strong>latency average = 25.050 ms</strong><br>
+latency stddev = 14.944 ms<br>
+initial connection time = 54.047 ms<br>
+<strong>tps = 398.7</strong>64086 (without initial connection time)<br>
+root@pg-vm:/home/di#<br>
+картинка с терминала<br>
+<a href="https://disk.yandex.ru/i/OyVHVXTnxHWqyQ">https://disk.yandex.ru/i/OyVHVXTnxHWqyQ</a></p>
 <h2 id="зафиксируйте-tps-baseline-и-условия-теста-scale-время-клиентыпотоки">Зафиксируйте tps baseline и условия теста (scale, время, клиенты/потоки);</h2>
 <h2 id="измените-параметры-postgresql-для-получения-максимальной-производительности">Измените параметры PostgreSQL для получения максимальной производительности</h2>
 <h2 id="перезапустите-кластер-если-требуется-и-повторите-pgbench-с-теми-же-настройками">Перезапустите кластер (если требуется) и повторите pgbench с теми же настройками;</h2>
