@@ -59,7 +59,7 @@ done in 4.38 s (drop tables 0.00 s, create tables 0.02 s, client-side generate 2
 <ol start="4">
 <li><strong>Снимаю слепок параметров “ДО”</strong> того, как потом начну их подкручивать:<br>
 (логируюсь по командам в БД в файлик для апрувов <strong>parameters_of_Data_Base_BEFORE.txt</strong>)<br>
-<a href="https://disk.yandex.ru/i/LCkB6I5jIVVqvA">https://disk.yandex.ru/i/LCkB6I5jIVVqvA</a></li>
+<a href="https://disk.yandex.ru/i/9aM8mYKntSXbkw">https://disk.yandex.ru/i/9aM8mYKntSXbkw</a></li>
 </ol>
 <h2 id="выполните-baseline-прогон-pgbench-с-фиксированными-настройками-например-60-секунд-10-клиентов-4-потока">Выполните baseline-прогон pgbench с фиксированными настройками (например, 60 секунд, 10 клиентов, 4 потока);</h2>
 <h2 id="зафиксируйте-tps-baseline-и-условия-теста-scale-время-клиентыпотоки">Зафиксируйте tps baseline и условия теста (scale, время, клиенты/потоки);</h2>
