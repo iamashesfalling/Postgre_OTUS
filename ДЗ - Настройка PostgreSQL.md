@@ -168,6 +168,8 @@ wal_compression              | on      | t       | /var/lib/postgresql/18/main/p
 random_page_cost             | 1.1     | t       | /var/lib/postgresql/18/main/postgresql.auto.conf<br>
 synchronous_commit           | off     | t       | /var/lib/postgresql/18/main/postgresql.auto.conf<br>
 Всё красиво, пошла дальше!</p>
+<p>+СРАВНЕНИЕ параметров До - После на скрине:<br>
+<a href="https://disk.yandex.ru/i/KHCDRdpXw271Ow">https://disk.yandex.ru/i/KHCDRdpXw271Ow</a></p>
 <h2 id="перезапустите-кластер-если-требуется-и-повторите-pgbench-с-теми-же-настройками">Перезапустите кластер (если требуется) и повторите pgbench с теми же настройками;</h2>
 <p>RКластер рестартовала, проверила, что поднялся:<br>
 root@pg-vm:/home/di# <strong>pg_ctlcluster 18 main restart</strong><br>
