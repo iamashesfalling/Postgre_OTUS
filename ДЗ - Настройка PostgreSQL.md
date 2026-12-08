@@ -130,8 +130,73 @@ number of <strong>threads: 4</strong><br>
 <li><strong>random_page_cost с 4 на 1.1</strong> — по конспекту рекомендация для SSD - диск виртуальный, лежит на SSD хоста.</li>
 <li><strong>synchronous_commit с on на off</strong> — чтобы коммит не ждал fsync WAL на диск. Это пробустит tps, правда ,за счёт durability: <strong>если бд ляжет, последние транзакции потеряю</strong>… <strong>эта открутка не для боевой бд - опасная</strong> в общем)</li>
 </ol>
-<p>Приступаю к <strong>alter system</strong>:</p>
+<p>Приступаю к <strong>alter system</strong>:<br>
+pgbench=# alter system set shared_buffers = ‘1GB’;<br>
+alter system set effective_cache_size = ‘2GB’;<br>
+alter system set work_mem = ‘16MB’;<br>
+alter system set maintenance_work_mem = ‘256MB’;<br>
+alter system set max_wal_size = ‘2GB’;<br>
+alter system set checkpoint_timeout = ‘15min’;<br>
+alter system set checkpoint_completion_target = ‘0.9’;<br>
+alter system set wal_compression = ‘on’;<br>
+alter system set random_page_cost = ‘1.1’;<br>
+alter system set synchronous_commit = ‘off’;<br>
+ALTER SYSTEM<br>
+ALTER SYSTEM<br>
+ALTER SYSTEM<br>
+ALTER SYSTEM<br>
+ALTER SYSTEM<br>
+ALTER SYSTEM<br>
+ALTER SYSTEM<br>
+ALTER SYSTEM<br>
+ALTER SYSTEM<br>
+ALTER SYSTEM<br>
+pgbench=#</p>
+<p>Чек, что всё сделала корректно: тут ОК: (лучше картинку смотреть)<br>
+<a href="https://disk.yandex.ru/i/3BJ68a6bKczULw">https://disk.yandex.ru/i/3BJ68a6bKczULw</a><br>
+pgbench=# <strong>select name, setting, applied, sourcefile from pg_file_settings where sourcefile like ‘%auto.conf%’</strong>;<br>
+name             | setting | applied |                    sourcefile<br>
+------------------------------±--------±--------±-------------------------------------------------<br>
+shared_buffers               | 1GB     | f       | /var/lib/postgresql/18/main/postgresql.auto.conf<br>
+effective_cache_size         | 2GB     | t       | /var/lib/postgresql/18/main/postgresql.auto.conf<br>
+work_mem                     | 16MB    | t       | /var/lib/postgresql/18/main/postgresql.auto.conf<br>
+maintenance_work_mem         | 256MB   | t       | /var/lib/postgresql/18/main/postgresql.auto.conf<br>
+max_wal_size                 | 2GB     | t       | /var/lib/postgresql/18/main/postgresql.auto.conf<br>
+checkpoint_timeout           | 15min   | t       | /var/lib/postgresql/18/main/postgresql.auto.conf<br>
+checkpoint_completion_target | 0.9     | t       | /var/lib/postgresql/18/main/postgresql.auto.conf<br>
+wal_compression              | on      | t       | /var/lib/postgresql/18/main/postgresql.auto.conf<br>
+random_page_cost             | 1.1     | t       | /var/lib/postgresql/18/main/postgresql.auto.conf<br>
+synchronous_commit           | off     | t       | /var/lib/postgresql/18/main/postgresql.auto.conf<br>
+Всё красиво, пошла дальше!</p>
 <h2 id="перезапустите-кластер-если-требуется-и-повторите-pgbench-с-теми-же-настройками">Перезапустите кластер (если требуется) и повторите pgbench с теми же настройками;</h2>
+<p>RКластер рестартовала, проверила, что поднялся:<br>
+root@pg-vm:/home/di# <strong>pg_ctlcluster 18 main restart</strong><br>
+root@pg-vm:/home/di# pg_lsclusters<br>
+Ver Cluster Port Status Owner    Data directory              Log file<br>
+18  main    5432 <strong>online</strong> postgres <strong>/var/lib/postgresql/18/main</strong> /var/log/postgresql/postgresql-18-main.log</p>
+<p>Прогоняю pgbench повторный (3 раза, результаты возьму не с первого и второго прогона, которые “прогревочные”, а с 3-го, вообще на первом прогоне tps обвалился до 63.9 на 50-й секунде,а latency подскочила, потому что после рестарта WAL накопился до максимально заданного мной и получается запустился чекпоинт, диск виртуальный, медленный, и транзакции встали в очередь на обработку, вот tps и упал, а во втором прогоне WAL стартанул по-чистому, потому что чекпоинт остался позади на первом прогоне. Но даже на 1-м прогоне tps уже был 800, и если бы не чекпоинт - было бы уже неплохо):<br>
+<strong>root@pg-vm:/home/di# sudo -u postgres pgbench -c 10 -j 4 -T 60 -P 10 pgbench</strong><br>
+pgbench (18.6 (Ubuntu 18.6-0ubuntu0.26.04.1))<br>
+starting vacuum…end.<br>
+progress: 10.0 s, 1201.7 tps, lat 8.288 ms stddev 6.978, 0 failed<br>
+progress: 20.0 s, 1422.5 tps, lat 7.020 ms stddev 5.892, 0 failed<br>
+progress: 30.0 s, 1328.7 tps, lat 7.524 ms stddev 6.377, 0 failed<br>
+progress: 40.0 s, 1308.6 tps, lat 7.642 ms stddev 6.574, 0 failed<br>
+progress: 50.0 s, 1598.6 tps, lat 6.254 ms stddev 5.271, 0 failed<br>
+progress: 60.0 s, 1345.5 tps, lat 7.423 ms stddev 6.184, 0 failed<br>
+transaction type: &lt;builtin: TPC-B (sort of)&gt;<br>
+scaling factor: 10<br>
+query mode: simple<br>
+number of clients: 10<br>
+number of threads: 4<br>
+maximum number of tries: 1<br>
+duration: 60 s<br>
+number of transactions actually processed: <strong>82063</strong><br>
+number of failed transactions: 0 (0.000%)<br>
+<strong>latency average = 7.306 ms</strong><br>
+latency stddev = 6.230 ms<br>
+initial connection time = 33.497 ms<br>
+<strong>tps = 1367.187428 (without initial connection time)</strong></p>
 <h2 id="сравните-tps-допосле-и-сделайте-вывод-какие-изменения-дали-эффект">Сравните tps до/после и сделайте вывод, какие изменения дали эффект;</h2>
 <h2 id="кратко-обоснуйте-изменение-каких-параметров-больше-всего-влияет-на-повышение-производительности">Кратко обоснуйте изменение каких параметров больше всего влияет на повышение производительности;</h2>
 </div>
