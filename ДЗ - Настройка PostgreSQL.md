@@ -109,7 +109,28 @@ root@pg-vm:/home/di#<br>
 картинка с терминала<br>
 <a href="https://disk.yandex.ru/i/OyVHVXTnxHWqyQ">https://disk.yandex.ru/i/OyVHVXTnxHWqyQ</a></p>
 <h2 id="зафиксируйте-tps-baseline-и-условия-теста-scale-время-клиентыпотоки">Зафиксируйте tps baseline и условия теста (scale, время, клиенты/потоки);</h2>
+<p>Готово (выше сделала)<br>
+<a href="https://disk.yandex.ru/i/OyVHVXTnxHWqyQ">https://disk.yandex.ru/i/OyVHVXTnxHWqyQ</a><br>
+<strong>scaling factor: 10</strong><br>
+number of <strong>clients: 10</strong><br>
+number of <strong>threads: 4</strong><br>
+<strong>latency average = 25.050 ms</strong><br>
+<strong>tps = 398.7</strong>64086 (without initial connection time)</p>
 <h2 id="измените-параметры-postgresql-для-получения-максимальной-производительности">Измените параметры PostgreSQL для получения максимальной производительности</h2>
+<p>Что и почему буду подкручивать:</p>
+<ol>
+<li><strong>shared_buffers</strong> было <strong>128 Мв</strong> будет <strong>1 Гб</strong>— буферы разделяемой памяти постгре - так как у меня всего 3,3 Гб ОЗУ буду брать 30%. Рестарт потом - т.к. контекст - postmaster</li>
+<li><strong>effective_cache_size</strong> было <strong>4 Гб</strong> будет <strong>2 Гб</strong> — оценка объёма кэша для планировщика сперва завышено (дефолт 4 ГБ на машине с 3,3 ГБ ОЗУ), + проверяю правило shared_buffers (1 Гб) + effective_cache_size (2 Гб) &lt; = озу (3 Гб)</li>
+<li><strong>work_mem</strong> было <strong>4 Мб</strong> делаю <strong>16 Мб</strong> — память на сортировки; в pgbench-профиле сортировок почти нет, так что эффект наверно будет небольшой в принципе</li>
+<li><strong>maintenance_work_mem</strong> было <strong>64 Мб</strong> делаю  <strong>256 Мб</strong> — служебные операции (вакуум, индексы), на tps не зааффектит, но сделаем.</li>
+<li><strong>max_wal_size</strong> было <strong>1 гиг</strong> будет <strong>2 гига</strong></li>
+<li><strong>checkpoint_timeout</strong> было <strong>5 минут</strong> будет <strong>15 минут</strong> — чем реже чекпойнты, тем меньше всплесков записи.</li>
+<li><strong>checkpoint_completion_target</strong> 0.9 -  не меняю, пусть останется по дефолту.</li>
+<li><strong>wal_compression off - on</strong> — корректировка на уменьшение записи на диск</li>
+<li><strong>random_page_cost с 4 на 1.1</strong> — по конспекту рекомендация для SSD - диск виртуальный, лежит на SSD хоста.</li>
+<li><strong>synchronous_commit с on на off</strong> — чтобы коммит не ждал fsync WAL на диск. Это пробустит tps, правда ,за счёт durability: <strong>если бд ляжет, последние транзакции потеряю</strong>… <strong>эта открутка не для боевой бд - опасная</strong> в общем)</li>
+</ol>
+<p>Приступаю к <strong>alter system</strong>:</p>
 <h2 id="перезапустите-кластер-если-требуется-и-повторите-pgbench-с-теми-же-настройками">Перезапустите кластер (если требуется) и повторите pgbench с теми же настройками;</h2>
 <h2 id="сравните-tps-допосле-и-сделайте-вывод-какие-изменения-дали-эффект">Сравните tps до/после и сделайте вывод, какие изменения дали эффект;</h2>
 <h2 id="кратко-обоснуйте-изменение-каких-параметров-больше-всего-влияет-на-повышение-производительности">Кратко обоснуйте изменение каких параметров больше всего влияет на повышение производительности;</h2>
